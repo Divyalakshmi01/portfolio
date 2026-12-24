@@ -1,0 +1,22 @@
+# Query: photoUrl
+# ContextLines: 1
+
+5 results - 3 files
+
+src\components\portfolio\hero.tsx:
+  93          <div className="relative grid h-full w-full place-items-center overflow-hidden rounded-full bg-card">
+  94:           {profile.photoUrl ? (
+  95              <img
+  96:               src={profile.photoUrl}
+  97                alt={`Portrait of ${profile.name}`}
+
+src\components\portfolio\site-nav.tsx:
+  47            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border border-primary/50 bg-card font-display text-sm font-bold">
+  48:             {profile.photoUrl ? (
+  49:               <img src={profile.photoUrl} alt={`${profile.name} logo`} width={36} height={36} className="size-full object-cover" />
+  50              ) : (
+
+src\content\portfolio.ts:
+  13    email: "divyalakshmipenuboyina@gmail.com",
+  14:   photoUrl: portraitAsset.url,
+  15    resumeUrl: "/downloads/Divya_Lakshmi_Penuboyina_Resume.pdf",
