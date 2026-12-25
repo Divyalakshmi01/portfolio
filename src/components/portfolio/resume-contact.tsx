@@ -62,7 +62,9 @@ type FieldErrors = Partial<Record<keyof ContactInput, string>>;
 function ContactForm() {
   const [values, setValues] = useState<ContactInput>(emptyForm);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "sent_unarchived" | "failed">(
+    "idle",
+  );
 
   const update = (field: keyof ContactInput, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -92,24 +94,48 @@ function ContactForm() {
     }
 
     setStatus("sending");
+    let emailResponse: Response;
+    try {
+      emailResponse = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+    } catch (error) {
+      console.error("Contact message could not be submitted for email delivery", error);
+      setStatus("failed");
+      return;
+    }
+    if (!emailResponse.ok) {
+      console.error("Contact message was not accepted for email delivery", emailResponse.status);
+      setStatus("failed");
+      return;
+    }
+
     const { error } = await supabase.from("contact_messages").insert(parsed.data);
     if (error) {
-      console.error("Contact message was not saved", error.message);
-      setStatus("failed");
+      console.error("Contact message was emailed but could not be archived", error.message);
+      setValues(emptyForm);
+      setStatus("sent_unarchived");
       return;
     }
     setValues(emptyForm);
     setStatus("sent");
   };
 
-  if (status === "sent") {
+  if (status === "sent" || status === "sent_unarchived") {
     return (
-      <div role="status" className="glass grid h-full place-items-center rounded-2xl p-8 text-center">
+      <div
+        role="status"
+        className="glass grid h-full place-items-center rounded-2xl p-8 text-center"
+      >
         <div>
           <CheckCircle2 className="mx-auto size-12 text-success" aria-hidden="true" />
           <h3 className="mt-4 text-xl font-semibold text-foreground">Message sent</h3>
           <p className="mt-2 text-base text-muted-foreground">
-            Thank you for reaching out. I'll get back to you soon.
+            {status === "sent_unarchived"
+              ? "Your message was sent, but we couldn't save an archive. I'll get back to you soon."
+              : "Thank you for reaching out. I'll get back to you soon."}
           </p>
           <Button variant="glass" size="pill" className="mt-6" onClick={() => setStatus("idle")}>
             Send another message
@@ -181,12 +207,21 @@ function ContactForm() {
       </div>
 
       {status === "failed" ? (
-        <p role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           Your message could not be sent. Please try again, or email me directly.
         </p>
       ) : null}
 
-      <Button type="submit" variant="hero" size="xl" disabled={status === "sending"} className="w-full sm:w-auto">
+      <Button
+        type="submit"
+        variant="hero"
+        size="xl"
+        disabled={status === "sending"}
+        className="w-full sm:w-auto"
+      >
         {status === "sending" ? <Loader2 className="animate-spin" /> : <Send />}
         {status === "sending" ? "Sending…" : "Send message"}
       </Button>
